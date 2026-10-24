@@ -28,8 +28,9 @@ playwright-report/
 *.sqlite
 *.sqlite3
 backend/prisma/*.db*
-data/
+/data/
 backend/data/
+!frontend/src/data/**
 **/sftp_host_*
 !**/sftp_host_*.pub.example
 *.key
