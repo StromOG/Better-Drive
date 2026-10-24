@@ -1,4 +1,5 @@
 import { clearAuthSession, getAccessToken, getRefreshToken, setAccessToken } from '@/lib/auth'
+import { handleMockApi, isDemoMode } from '@/lib/mockDemoData'
 
 const isProd = import.meta.env.PROD
 const rawApiUrl = import.meta.env.VITE_API_URL
@@ -6,10 +7,10 @@ export const API_URL = (rawApiUrl && rawApiUrl !== 'http://localhost:4000')
   ? rawApiUrl
   : (isProd ? '/api' : 'http://localhost:4000')
 
-
 type ApiOptions = RequestInit & { skipAuth?: boolean; retry?: boolean }
 
 async function refreshAccessToken(): Promise<boolean> {
+  if (isDemoMode()) return true
   const refreshToken = getRefreshToken()
   if (!refreshToken) return false
   try {
@@ -32,31 +33,43 @@ async function refreshAccessToken(): Promise<boolean> {
 }
 
 export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  if (isDemoMode()) {
+    return handleMockApi<T>(path, options)
+  }
+
   const headers = new Headers(options.headers)
   const token = getAccessToken()
   if (!options.skipAuth && token) headers.set('Authorization', `Bearer ${token}`)
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-    credentials: options.credentials ?? 'include',
-  })
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      credentials: options.credentials ?? 'include',
+    })
 
-  if (response.status === 401 && options.retry !== false && !options.skipAuth && (await refreshAccessToken())) {
-    return apiFetch<T>(path, { ...options, retry: false })
-  }
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }))
-    if (response.status === 401) {
-      // Clear token tokens without wiping user identity to prevent UI avatar/profile flash
-      clearAuthSession(false)
+    if (response.status === 401 && options.retry !== false && !options.skipAuth && (await refreshAccessToken())) {
+      return apiFetch<T>(path, { ...options, retry: false })
     }
-    throw new Error(error.message ?? 'Request failed')
-  }
 
-  return response.json() as Promise<T>
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ message: response.statusText }))
+      if (response.status === 401) {
+        clearAuthSession(false)
+      }
+      throw new Error(error.message ?? 'Request failed')
+    }
+
+    return response.json() as Promise<T>
+  } catch (err) {
+    // If running in an unconfigured browser / static environment without backend, fallback gracefully to mock demo
+    if (err instanceof TypeError && err.message.toLowerCase().includes('fetch')) {
+      console.warn('[BetterDrive Demo] Backend unreachable, falling back to interactive demo mode for path:', path)
+      return handleMockApi<T>(path, options)
+    }
+    throw err
+  }
 }
 
 export function formatBytes(input: string | number | bigint | null | undefined) {

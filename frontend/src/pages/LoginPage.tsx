@@ -164,6 +164,22 @@ export function LoginPage() {
               </div>
             )}
 
+            <div className="mb-5 rounded-2xl border border-emerald-300/80 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-sky-500/10 p-3.5 text-center dark:border-emerald-500/30">
+              <Button
+                type="button"
+                onClick={() => {
+                  import('@/lib/mockDemoData').then((m) => {
+                    m.activateDemoMode()
+                    navigate('/all-files')
+                  })
+                }}
+                className="h-10 w-full rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-xs font-bold text-white shadow-md shadow-emerald-500/20 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Sparkles className="h-4 w-4 text-yellow-200" />
+                <span>Explore Live Dashboard Demo →</span>
+              </Button>
+            </div>
+
             <form onSubmit={submit} className="space-y-4">
               <div>
                 <label
