@@ -26,22 +26,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
+          node-version: 22
 
-      - name: Install dependencies
-        run: npm install --prefer-offline --no-audit
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm install --prefer-offline --no-audit
 
       - name: Build frontend demo bundle
         env:
           VITE_DEMO_MODE: 'true'
           VITE_USE_HASH_ROUTER: 'true'
         run: |
-          npm run build --workspace frontend
-          cp frontend/dist/index.html frontend/dist/404.html
+          cd frontend
+          npm run build
+          cp dist/index.html dist/404.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
